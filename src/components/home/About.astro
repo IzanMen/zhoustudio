@@ -1,0 +1,136 @@
+---
+import { Play } from '@lucide/astro';
+import RevealTitle from '@/components/ui/RevealTitle.astro';
+import SectionHead from '@/components/ui/SectionHead.astro';
+import { media } from '@/data/media';
+import { steps } from '@/data/process';
+import { stats } from '@/data/stats';
+import { pad2 } from '@/lib/format';
+---
+
+<section id="sobre-mi" class="bg-cal py-20 text-ink md:py-28">
+  <div class="mx-auto max-w-[1800px] px-5 md:px-10">
+    <SectionHead title={'Sobre mí,\ntras la cámara'} />
+
+    <div class="mt-12 grid gap-12 md:mt-16 lg:grid-cols-12 lg:gap-16">
+      <!-- Vídeo de presentación: no descarga nada hasta que se pulsa play. -->
+      <div data-presentation class="group relative aspect-video overflow-hidden bg-ink-2 text-cal [--wipe-bg:var(--color-cal)] lg:col-span-7" data-reveal="wipe">
+        <video class="h-full w-full object-cover" preload="none" playsinline poster={media.presentation.poster}>
+          <source src={media.presentation.video} type="video/mp4" />
+        </video>
+
+        <button
+          type="button"
+          class="absolute inset-0 flex items-center justify-center bg-ink/35 transition-colors duration-500 hover:bg-ink/20"
+          aria-label="Reproducir vídeo de presentación"
+        >
+          <span class="viewfinder absolute inset-4 md:inset-6" aria-hidden="true"></span>
+          <span class="hud absolute top-7 left-7 flex items-center gap-2.5 md:top-10 md:left-10">
+            <span class="rec-dot"></span> Presentación
+          </span>
+          <span class="hud absolute top-7 right-7 text-cal/75 md:top-10 md:right-10">00:00:55:09</span>
+          <span
+            class="flex h-24 w-24 items-center justify-center rounded-full border border-cal/40 backdrop-blur-sm transition-[transform,background-color,border-color] duration-700 ease-sea group-hover:scale-110 group-hover:border-mares group-hover:bg-mares/20 md:h-28 md:w-28"
+          >
+            <Play class="h-6 w-6 translate-x-0.5 fill-cal text-cal" />
+          </span>
+        </button>
+      </div>
+
+      <div class="flex flex-col justify-between gap-14 lg:col-span-5">
+        <div data-reveal="up">
+          <p class="font-display text-2xl leading-snug text-balance md:text-3xl">
+            Cada boda, cada marca, cada espacio y cada persona tiene una historia.
+            <span class="font-medium text-mares-deep">Yo la hago inolvidable.</span>
+          </p>
+          <p class="mt-8 text-base leading-relaxed text-pretty text-ink/75">
+            Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et
+            dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip
+            ex ea commodo consequat.
+          </p>
+        </div>
+
+        <dl class="grid grid-cols-3 border-t border-ink/15">
+          {
+            stats.map(({ value, prefix, label }, i) => (
+              <div data-stat={value} class="flex flex-col border-ink/15 pt-6 pr-4 not-first:border-l not-first:pl-4 md:not-first:pl-6" data-reveal="up" style={{ '--d': `${i * 0.1}s` }}>
+                <dt class="hud order-2 mt-3 block text-stone">{label}</dt>
+                <dd class="display text-[clamp(1.9rem,3vw,3.1rem)] text-ink">
+                  {prefix}<span data-count>{value}</span>
+                </dd>
+              </div>
+            ))
+          }
+        </dl>
+      </div>
+    </div>
+
+    <!-- Método -->
+    <div class="mt-20 md:mt-24">
+      <RevealTitle as="h3" text="Cómo trabajo, plano a plano" class="text-[clamp(1.4rem,2.4vw,2.25rem)]" />
+      <ol class="mt-10 grid gap-px bg-ink/10 sm:grid-cols-2 lg:grid-cols-4">
+        {
+          steps.map(({ title, description }, i) => (
+            <li class="group bg-cal p-0 pt-8 pb-10 sm:p-8 lg:p-10" data-reveal="up" style={{ '--d': `${i * 0.08}s` }}>
+              <span class="hud text-mares-deep">Paso {pad2(i + 1)}</span>
+              <h3 class="mt-8 font-display text-xl leading-tight font-semibold tracking-wide uppercase md:text-2xl">{title}</h3>
+              <p class="mt-5 text-[0.9375rem] leading-relaxed text-pretty text-ink/75">{description}</p>
+            </li>
+          ))
+        }
+      </ol>
+    </div>
+  </div>
+</section>
+
+<script>
+  // Vídeo de presentación: los controles nativos solo aparecen mientras se
+  // reproduce; en pausa vuelve la portada con el botón de play.
+  const wrapper = document.querySelector<HTMLElement>('[data-presentation]')!;
+  const video = wrapper.querySelector('video')!;
+  const overlay = wrapper.querySelector('button')!;
+
+  function sync() {
+    const playing = !video.paused;
+    video.controls = playing;
+    overlay.hidden = playing;
+  }
+
+  overlay.addEventListener('click', () => video.play());
+  video.addEventListener('play', sync);
+  video.addEventListener('pause', sync);
+
+  // Cifras: cuentan de 0 al valor final la primera vez que se ven.
+  const DURATION = 2000;
+  const easeOutCubic = (t: number) => 1 - (1 - t) ** 3;
+
+  function countUp(stat: HTMLElement) {
+    const target = Number(stat.dataset.stat);
+    const el = stat.querySelector('[data-count]')!;
+    const start = performance.now();
+    const tick = (now: number) => {
+      const progress = Math.min((now - start) / DURATION, 1);
+      el.textContent = String(Math.round(easeOutCubic(progress) * target));
+      if (progress < 1) requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  }
+
+  const observer = new IntersectionObserver(
+    (entries) => {
+      for (const entry of entries) {
+        if (!entry.isIntersecting) continue;
+        observer.unobserve(entry.target);
+        countUp(entry.target as HTMLElement);
+      }
+    },
+    { threshold: 0.4 },
+  );
+
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    for (const stat of document.querySelectorAll<HTMLElement>('[data-stat]')) {
+      stat.querySelector('[data-count]')!.textContent = '0';
+      observer.observe(stat);
+    }
+  }
+</script>

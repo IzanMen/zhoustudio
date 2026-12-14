@@ -1,0 +1,17 @@
+---
+import RevealTitle from './RevealTitle.astro';
+
+interface Props {
+  /** Titular de la sección; "\n" separa líneas. Debe dejar claro qué es la sección. */
+  title: string;
+  class?: string;
+  /** Tamaño del titular (por defecto, el de sección a todo el ancho). */
+  size?: string;
+}
+
+const { title, class: className, size = 'text-[clamp(1.9rem,4.2vw,4.25rem)]' } = Astro.props;
+---
+
+<div class={className}>
+  <RevealTitle text={title} class={size} />
+</div>

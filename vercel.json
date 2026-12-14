@@ -1,0 +1,57 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "cleanUrls": true,
+  "trailingSlash": false,
+  "headers": [
+    {
+      "source": "/_astro/(.*)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=31536000, immutable"
+        }
+      ]
+    },
+    {
+      "source": "/media/(.*)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=2592000"
+        }
+      ]
+    }
+  ],
+  "redirects": [
+    {
+      "source": "/trabajos/eventos",
+      "destination": "/servicios/eventos",
+      "permanent": true
+    },
+    {
+      "source": "/trabajos/social-media",
+      "destination": "/servicios/redes-sociales",
+      "permanent": true
+    },
+    {
+      "source": "/trabajos/fotografia",
+      "destination": "/servicios/eventos",
+      "permanent": true
+    },
+    {
+      "source": "/trabajos/inmobiliaria",
+      "destination": "/servicios/inmuebles",
+      "permanent": true
+    },
+    {
+      "source": "/trabajos/dron",
+      "destination": "/servicios/inmuebles",
+      "permanent": true
+    },
+    {
+      "source": "/trabajos/corporativo",
+      "destination": "/#servicios",
+      "permanent": true
+    }
+  ]
+}

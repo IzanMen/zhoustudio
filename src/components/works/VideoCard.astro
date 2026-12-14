@@ -1,0 +1,87 @@
+---
+import { Picture } from 'astro:assets';
+import { Play } from '@lucide/astro';
+import type { Video } from '@/data/services';
+import { pad2 } from '@/lib/format';
+
+interface Props {
+  video: Video;
+  index: number;
+  /** Pieza destacada: panorámica 2.39:1 a todo el ancho. */
+  featured?: boolean;
+  /** Pieza suelta: vídeo a la izquierda y texto a la derecha. */
+  split?: boolean;
+}
+
+const { video, index, featured = false, split = false } = Astro.props;
+
+const ratio = video.vertical ? 'aspect-[9/16]' : featured ? 'aspect-video lg:aspect-[2.39/1]' : 'aspect-video';
+const sizes = video.vertical
+  ? '(min-width: 1024px) 30vw, (min-width: 640px) 45vw, 90vw'
+  : featured
+    ? '100vw'
+    : '(min-width: 768px) 50vw, 100vw';
+---
+
+<!-- Abre el vídeo en el visor a pantalla completa (Lightbox). -->
+<article class:list={['group', split && 'grid gap-6 md:grid-cols-12 md:items-end md:gap-10']} data-reveal="up" style={{ '--d': `${(index % 3) * 0.08}s` }}>
+  <button
+    type="button"
+    data-play-video={video.id}
+    data-vertical={video.vertical ? '' : undefined}
+    data-title={video.title}
+    aria-label={`Reproducir «${video.title}»`}
+    class:list={['relative block w-full cursor-pointer overflow-hidden bg-ink-2', ratio, split && 'md:col-span-7']}
+  >
+    <Picture
+      src={video.thumb}
+      alt=""
+      formats={['avif']}
+      fallbackFormat="webp"
+      widths={[480, 720, 960, 1280]}
+      sizes={sizes}
+      pictureAttributes={{ class: 'contents' }}
+      class="absolute inset-0 h-full w-full scale-[1.03] object-cover brightness-[0.8] transition-[transform,filter] duration-[1.4s] ease-sea group-hover:scale-100 group-hover:brightness-100"
+    />
+    <span class="absolute inset-0 bg-linear-to-t from-ink/80 via-transparent to-ink/30"></span>
+    <span class="viewfinder absolute inset-4 opacity-0 transition-opacity duration-500 group-hover:opacity-100 md:inset-5"></span>
+
+    <span class="hud absolute top-6 left-6 flex items-center gap-2.5 text-cal/80 md:top-8 md:left-8">
+      <span class="rec-dot opacity-0 transition-opacity group-hover:opacity-100"></span>
+      Proyecto {pad2(index + 1)}
+    </span>
+
+    <span
+      class="absolute top-1/2 left-1/2 flex h-20 w-20 -translate-1/2 items-center justify-center rounded-full border border-cal/40 backdrop-blur-sm transition-[transform,background-color,border-color] duration-700 ease-sea group-hover:scale-110 group-hover:border-mares group-hover:bg-mares/20"
+    >
+      <Play class="h-5 w-5 translate-x-0.5 fill-cal text-cal" />
+    </span>
+
+    {
+      featured && (
+        <span class="absolute inset-x-0 bottom-0 hidden p-8 text-left md:block md:p-10">
+          <span class="display block text-[clamp(1.4rem,2.2vw,2.25rem)] text-cal">{video.title}</span>
+        </span>
+      )
+    }
+  </button>
+
+  <div class:list={[split ? 'md:col-span-4 md:col-start-9' : 'mt-6', featured && 'grid gap-4 md:mt-8 md:grid-cols-12']}>
+    <h3
+      class:list={[
+        'font-display text-lg leading-tight font-semibold tracking-wide uppercase md:text-xl',
+        featured && 'md:hidden',
+      ]}
+    >
+      {video.title}
+    </h3>
+    <p
+      class:list={[
+        'mt-3 text-sm leading-relaxed text-pretty text-cal/75',
+        featured ? 'md:col-span-7 md:col-start-6 md:mt-0 md:text-base' : split ? 'md:text-base' : 'line-clamp-3',
+      ]}
+    >
+      {video.description}
+    </p>
+  </div>
+</article>

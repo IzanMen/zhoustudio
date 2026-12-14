@@ -1,0 +1,52 @@
+---
+import { Font, getImage } from 'astro:assets';
+import mark from '@/assets/brand/iz-mark.png';
+import SiteFooter from '@/components/layout/SiteFooter.astro';
+import SiteHeader from '@/components/layout/SiteHeader.astro';
+import { site } from '@/data/site';
+import '@/styles/global.css';
+
+interface Props {
+  /** Título de la pestaña. Por defecto, el título general del sitio. */
+  title?: string;
+  description?: string;
+}
+
+const { title = site.title, description = site.description } = Astro.props;
+
+const [favicon, appleIcon] = await Promise.all([
+  getImage({ src: mark, width: 64, format: 'png' }),
+  getImage({ src: mark, width: 180, format: 'png' }),
+]);
+---
+
+<!doctype html>
+<html lang={site.lang}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <meta name="color-scheme" content="dark" />
+    <meta name="theme-color" content={site.themeColor} />
+    <link rel="icon" type="image/png" href={favicon.src} />
+    <link rel="apple-touch-icon" href={appleIcon.src} />
+    <Font cssVariable="--font-archivo" preload />
+    <Font cssVariable="--font-inter" preload />
+    <Font cssVariable="--font-jetbrains" />
+    <slot name="head" />
+    {
+      /* Vercel Web Analytics: el script lo sirve Vercel solo en producción. */
+      import.meta.env.PROD && <script is:inline defer src="/_vercel/insights/script.js"></script>
+    }
+  </head>
+  <body>
+    <SiteHeader />
+    <slot />
+    <SiteFooter />
+    <div class="grain" aria-hidden="true"></div>
+    <script>
+      import '@/scripts/reveal';
+    </script>
+  </body>
+</html>

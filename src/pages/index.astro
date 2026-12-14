@@ -1,0 +1,33 @@
+---
+import About from '@/components/home/About.astro';
+import Clients from '@/components/home/Clients.astro';
+import Contact from '@/components/home/Contact.astro';
+import Hero from '@/components/home/Hero.astro';
+import Reviews from '@/components/home/Reviews.astro';
+import Services from '@/components/home/Services.astro';
+import FaqSection from '@/components/ui/FaqSection.astro';
+import { faq } from '@/data/faq';
+import { media } from '@/data/media';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+---
+
+<BaseLayout>
+  <link
+    slot="head"
+    rel="preload"
+    as="image"
+    imagesrcset={`${media.hero.poster.small} 800w, ${media.hero.poster.large} 1600w`}
+    imagesizes="100vw"
+    fetchpriority="high"
+  />
+
+  <main>
+    <Hero />
+    <Clients />
+    <Services />
+    <About />
+    <Reviews />
+    <Contact />
+    <FaqSection items={faq} />
+  </main>
+</BaseLayout>

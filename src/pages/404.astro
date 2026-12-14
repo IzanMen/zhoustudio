@@ -1,0 +1,20 @@
+---
+import ButtonLink from '@/components/ui/ButtonLink.astro';
+import RevealTitle from '@/components/ui/RevealTitle.astro';
+import { site } from '@/data/site';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+---
+
+<BaseLayout title={`Página no encontrada — ${site.name}`}>
+  <main class="flex min-h-svh flex-col justify-center bg-ink px-5 py-32 md:px-10">
+    <div class="viewfinder mx-auto flex w-full max-w-[1800px] flex-col items-start p-8 md:p-14">
+      <p class="hud flex items-center gap-3 text-cal/75">
+        <span class="rec-dot"></span> Error 404 · Fuera de plano
+      </p>
+      <RevealTitle as="h1" text={'Esta escena\nno existe'} class="mt-10 text-[clamp(2.2rem,5vw,5rem)]" />
+      <div class="mt-14">
+        <ButtonLink href="/">Volver al inicio</ButtonLink>
+      </div>
+    </div>
+  </main>
+</BaseLayout>

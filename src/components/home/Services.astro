@@ -1,0 +1,175 @@
+---
+import { Picture } from 'astro:assets';
+import { ArrowUpRight } from '@lucide/astro';
+import SectionHead from '@/components/ui/SectionHead.astro';
+import { serviceHref, services } from '@/data/services';
+import { pad2 } from '@/lib/format';
+
+// "Redes Sociales" → dos líneas en el panel.
+const titleLines = (title: string) => title.split(' ');
+---
+
+<section id="servicios" class="bg-ink pt-20 text-cal md:pt-28">
+  <div class="mx-auto grid max-w-[1800px] gap-10 px-5 md:px-10 lg:grid-cols-12 lg:items-end">
+    <SectionHead title="Servicios" class="lg:col-span-8" />
+    <p class="max-w-sm text-base leading-relaxed text-cal/75 lg:col-span-4 lg:justify-self-end" data-reveal="up">
+      Cada boda, cada marca, cada espacio y cada persona tiene una historia. Elige la tuya.
+    </p>
+  </div>
+
+  <!-- Paneles a sangre: al pasar el ratón el panel se expande con suavidad y «empieza a grabar». -->
+  <div data-panels class="mt-12 flex flex-col gap-px md:mt-14 lg:h-[70svh] lg:min-h-[32rem] lg:flex-row">
+    {
+      services.map((service, i) => (
+        <a
+          href={serviceHref(service)}
+          data-panel
+          class="panel group relative block h-[60svh] max-h-[36rem] min-h-[24rem] overflow-hidden bg-ink-2 lg:h-auto lg:max-h-none lg:min-h-0 lg:flex-[1_1_0]"
+          data-reveal="wipe"
+          style={{ '--d': `${i * 0.12}s` }}
+        >
+          <Picture
+            src={service.cover}
+            alt=""
+            formats={['avif']}
+            fallbackFormat="webp"
+            widths={[480, 720, 960, 1280]}
+            sizes="(min-width: 1024px) 40vw, 100vw"
+            pictureAttributes={{ class: 'contents' }}
+            class="panel-img absolute inset-0 h-full w-full object-cover"
+            style={{ objectPosition: service.coverPosition }}
+          />
+          <div class="absolute inset-0 bg-linear-to-t from-ink via-ink/10 to-ink/50" />
+
+          {/* Visor: aparece al pasar el ratón, como al enfocar. */}
+          <div class="viewfinder absolute inset-4 scale-[1.03] opacity-0 transition-[opacity,transform] duration-1000 ease-[cubic-bezier(0.45,0,0.25,1)] group-hover:scale-100 group-hover:opacity-100 md:inset-6" />
+
+          <div class="hud absolute inset-x-0 top-0 flex items-center justify-between p-8 text-cal/70 md:p-10 lg:p-8">
+            <span>
+              {pad2(i + 1)} <span class="text-cal/30">/ {pad2(services.length)}</span>
+            </span>
+            <span class="flex items-center gap-2 opacity-0 transition-opacity duration-500 group-hover:opacity-100">
+              <span class="rec-dot" /> Rec
+            </span>
+          </div>
+
+          {/* Ancho fijo en escritorio: el texto no se recoloca mientras el panel cambia de tamaño. */}
+          <div class="absolute bottom-0 left-0 p-8 md:p-10 lg:w-[calc(15vw+4rem)] lg:p-8">
+            <p class="hud mb-4 text-mares">{service.tagline}</p>
+            <h3 class="display text-[clamp(1.9rem,7vw,2.6rem)] lg:text-[clamp(1.25rem,1.85vw,2.4rem)]">
+              {titleLines(service.title).map((line) => (
+                <span class="block">{line}</span>
+              ))}
+            </h3>
+            <span class="hud mt-6 flex items-center gap-3 text-cal/90 transition-colors duration-500 group-hover:text-mares">
+              Ver trabajos
+              <ArrowUpRight class="h-4 w-4" />
+            </span>
+          </div>
+        </a>
+      ))
+    }
+  </div>
+</section>
+
+<style>
+  /* Zoom y brillo de la portada ligados al progreso del muelle (--p, 0 → 1),
+     así avanzan exactamente al ritmo del panel, sin saltos. */
+  :global(.panel-img) {
+    transform: scale(calc(1.08 - var(--p, 0) * 0.08));
+    filter: brightness(calc(0.72 + var(--p, 0) * 0.2)) saturate(calc(0.85 + var(--p, 0) * 0.15));
+  }
+
+  /* Sin el muelle (táctil, tablet): un cambio suave y simétrico al tocar. */
+  @media not ((min-width: 1024px) and (hover: hover) and (pointer: fine)) {
+    :global(.panel-img) {
+      transition: transform 1.2s cubic-bezier(0.45, 0, 0.25, 1), filter 1.2s ease;
+    }
+  }
+</style>
+
+<script>
+  /**
+   * Expansión de los paneles (solo escritorio con ratón): cada panel tiende a
+   * su tamaño objetivo con un muelle amortiguado, así acelera y frena con
+   * naturalidad y sigue al ratón de forma continua aunque cruce varios paneles.
+   */
+  const row = document.querySelector<HTMLElement>('[data-panels]')!;
+  const panels = [...row.querySelectorAll<HTMLElement>('[data-panel]')];
+  const desktop = matchMedia('(min-width: 1024px) and (hover: hover) and (pointer: fine)');
+  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+
+  const GROW = 1.6; // tamaño del panel activo respecto a los demás
+  // Muelle casi crítico (sin rebote apreciable), simulado a pasos fijos de
+  // 1/60 s para que vaya igual en pantallas de 60 y de 120 Hz.
+  const STIFFNESS = 0.01;
+  const DAMPING = 0.835;
+  const STEP = 1000 / 60;
+
+  const size = panels.map(() => 1);
+  const speed = panels.map(() => 0);
+  let active = -1;
+  let frame = 0;
+  let last = 0;
+  let pending = 0;
+
+  function simulate() {
+    let moving = false;
+    panels.forEach((_, i) => {
+      const target = i === active ? GROW : 1;
+      speed[i] = (speed[i] + (target - size[i]) * STIFFNESS) * DAMPING;
+      size[i] += speed[i];
+      if (Math.abs(target - size[i]) > 0.0005 || Math.abs(speed[i]) > 0.0005) moving = true;
+      else (size[i] = target), (speed[i] = 0);
+    });
+    return moving;
+  }
+
+  function step(now: number) {
+    pending += Math.min(now - (last || now - STEP), 100);
+    last = now;
+    let moving = true;
+    for (; pending >= STEP; pending -= STEP) moving = simulate();
+    panels.forEach((panel, i) => render(panel, size[i]));
+    if (moving) frame = requestAnimationFrame(step);
+    else frame = last = pending = 0;
+  }
+
+  /** Tamaño del panel y progreso de su portada (0 en reposo, 1 activo). */
+  function render(panel: HTMLElement, value: number) {
+    panel.style.flexGrow = value.toFixed(4);
+    panel.style.setProperty('--p', Math.max(0, Math.min(1, (value - 1) / (GROW - 1))).toFixed(4));
+  }
+
+  function setActive(i: number) {
+    if (!desktop.matches || i === active) return;
+    active = i;
+    if (reducedMotion.matches) {
+      panels.forEach((panel, j) => render(panel, j === active ? GROW : 1));
+      return;
+    }
+    if (!frame) frame = requestAnimationFrame(step);
+  }
+
+  panels.forEach((panel, i) => {
+    panel.addEventListener('pointerenter', () => setActive(i));
+    panel.addEventListener('focus', () => setActive(i));
+  });
+  row.addEventListener('pointerleave', () => setActive(-1));
+  row.addEventListener('focusout', (event) => {
+    if (!row.contains(event.relatedTarget as Node | null)) setActive(-1);
+  });
+  // Al pasar a móvil o tablet, los paneles vuelven a su tamaño natural.
+  desktop.addEventListener('change', () => {
+    if (desktop.matches) return;
+    cancelAnimationFrame(frame);
+    frame = last = pending = 0;
+    active = -1;
+    panels.forEach((panel, i) => {
+      size[i] = 1;
+      speed[i] = 0;
+      panel.style.flexGrow = '';
+      panel.style.removeProperty('--p');
+    });
+  });
+</script>

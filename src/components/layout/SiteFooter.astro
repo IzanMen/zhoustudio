@@ -1,0 +1,58 @@
+---
+import ButtonLink from '@/components/ui/ButtonLink.astro';
+import InstagramIcon from '@/components/ui/InstagramIcon.astro';
+import { serviceHref, services } from '@/data/services';
+import { instagram, navLinks, site, whatsappUrl } from '@/data/site';
+
+// Se fija en el build; el sitio se reconstruye en cada despliegue.
+const year = new Date().getFullYear();
+
+const linkClass = 'transition-colors hover:text-cal';
+---
+
+<footer class="relative overflow-hidden bg-ink pt-20 text-cal md:pt-24">
+  <div class="mx-auto max-w-[1800px] px-5 md:px-10">
+    <div class="flex flex-col items-start justify-between gap-10 border-b border-cal/10 pb-16 md:flex-row md:items-end">
+      <p class="display max-w-3xl text-[clamp(1.6rem,2.8vw,2.75rem)]">
+        ¿Rodamos <span class="text-mares">tu historia?</span>
+      </p>
+      <ButtonLink href="/#contacto">Empezar un proyecto</ButtonLink>
+    </div>
+
+    <div class="grid grid-cols-2 gap-10 py-16 md:grid-cols-4">
+      <div>
+        <p class="hud mb-6 text-mares">Servicios</p>
+        <ul class="space-y-3 text-sm text-cal/75">
+          {services.map((s) => <li><a href={serviceHref(s)} class={linkClass}>{s.title}</a></li>)}
+        </ul>
+      </div>
+      <div>
+        <p class="hud mb-6 text-mares">Estudio</p>
+        <ul class="space-y-3 text-sm text-cal/75">
+          {navLinks.slice(1).map((l) => <li><a href={l.href} class={linkClass}>{l.label}</a></li>)}
+        </ul>
+      </div>
+      <div>
+        <p class="hud mb-6 text-mares">Contacto</p>
+        <ul class="space-y-3 text-sm text-cal/75">
+          <li><a href={whatsappUrl} target="_blank" rel="noopener noreferrer" class={linkClass}>WhatsApp</a></li>
+          <li>
+            <a href={instagram.url} target="_blank" rel="noopener noreferrer" class:list={[linkClass, 'inline-flex items-center gap-2']}>
+              <InstagramIcon class="h-4 w-4" />
+              {instagram.handle}
+            </a>
+          </li>
+        </ul>
+      </div>
+      <div>
+        <p class="hud mb-6 text-mares">Localización</p>
+        <p class="text-sm leading-relaxed text-cal/75">{site.place}</p>
+      </div>
+    </div>
+
+    <div class="hud flex flex-col gap-3 border-t border-cal/10 py-8 text-cal/55 sm:flex-row sm:justify-between">
+      <span>© {year} {site.name}</span>
+      <span>Producción audiovisual · Menorca</span>
+    </div>
+  </div>
+</footer>

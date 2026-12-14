@@ -1,0 +1,29 @@
+---
+import { lines } from '@/lib/format';
+
+interface Props {
+  /** Texto del titular; "\n" separa las líneas que suben una a una. */
+  text: string;
+  as?: 'h1' | 'h2' | 'h3' | 'p';
+  class?: string;
+  /** Retardo inicial en segundos. */
+  delay?: number;
+}
+
+const { text, as: Tag = 'h2', class: className, delay = 0 } = Astro.props;
+---
+
+<!-- Cada línea va en una máscara con margen extra arriba (compensado con un
+     margen negativo) para que no se corten las tildes ni la virgulilla de la Ñ. -->
+
+<Tag data-reveal="lines" class:list={['display', className]} style={{ '--d': `${delay}s` }}>
+  {
+    lines(text).map((line, i) => (
+      <span class="-mt-[0.16em] block overflow-hidden pt-[0.16em] pb-[0.06em]">
+        <span class="rise block" style={{ '--i': i }}>
+          {line}
+        </span>
+      </span>
+    ))
+  }
+</Tag>

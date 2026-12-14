@@ -1,0 +1,94 @@
+---
+import { getImage } from 'astro:assets';
+import { clients } from '@/data/clients';
+
+/** Caja máxima de cada logo (la de escritorio) a 2x: nítido en retina y sin bytes de más. */
+const BOX = { width: 220 * 2, height: 120 * 2 };
+
+const logos = await Promise.all(
+  clients.map(async ({ name, logo }) => {
+    const scale = Math.min(1, BOX.width / logo.width, BOX.height / logo.height);
+    const image = await getImage({ src: logo, width: Math.ceil(logo.width * scale) });
+    return { name, src: image.src };
+  }),
+);
+
+// La tira se duplica para que el bucle de -50% sea continuo.
+const copies = [false, true];
+---
+
+<!--
+  Clientes como una tira de película que pasa por el proyector: perforaciones
+  arriba y abajo, y cada logo en su fotograma. Se detiene al pasar el ratón.
+-->
+<section id="clientes" class="relative overflow-hidden bg-ink pt-10 pb-16 text-cal md:pt-16 md:pb-24" aria-labelledby="clientes-title">
+  <div class="mx-auto flex max-w-[1800px] flex-wrap items-end justify-between gap-x-8 gap-y-3 px-5 md:px-10">
+    <h2 id="clientes-title" class="display text-[clamp(1.5rem,2.6vw,2.4rem)] leading-tight">
+      Confían en <span class="whitespace-nowrap text-mares">mi trabajo</span>
+    </h2>
+  </div>
+
+  <div class="strip-tilt mt-12 md:mt-16">
+    <div class="strip group relative flex overflow-hidden">
+      <div class="track flex w-max animate-marquee group-hover:[animation-play-state:paused]">
+        {
+          copies.map((isCopy) => (
+            <div class="sprockets flex" aria-hidden={isCopy ? 'true' : undefined}>
+              {logos.map(({ name, src }) => (
+                <div class="frame-cell px-1.5 md:px-2">
+                  <div class="relative flex aspect-[3/2] w-56 items-center justify-center bg-cal transition-colors duration-500 hover:bg-white sm:w-64 md:w-80">
+                    <img
+                      src={src}
+                      alt={isCopy ? '' : name}
+                      loading="lazy"
+                      decoding="async"
+                      class="max-h-[58%] max-w-[70%] object-contain"
+                    />
+                  </div>
+                </div>
+              ))}
+            </div>
+          ))
+        }
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+  /* La tira cruza la pantalla con una leve inclinación y sobra por los lados. */
+  .strip-tilt {
+    margin-inline: -4vw;
+    rotate: -1.5deg;
+  }
+
+  /* Película: base casi negra y perforaciones arriba y abajo. */
+  .strip {
+    background: #050708;
+    box-shadow: 0 30px 60px -20px rgb(0 0 0 / 0.7);
+  }
+
+  .sprockets {
+    padding-block: 1.75rem;
+    background-image:
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='26' height='12'%3E%3Crect x='7' y='1' width='12' height='10' rx='2.5' fill='%23f3f0e9' fill-opacity='.16'/%3E%3C/svg%3E"),
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='26' height='12'%3E%3Crect x='7' y='1' width='12' height='10' rx='2.5' fill='%23f3f0e9' fill-opacity='.16'/%3E%3C/svg%3E");
+    background-position:
+      0 0.5rem,
+      0 calc(100% - 0.5rem);
+    background-repeat: repeat-x;
+  }
+
+  @media (min-width: 768px) {
+    .sprockets {
+      padding-block: 2.25rem;
+      background-position:
+        0 0.75rem,
+        0 calc(100% - 0.75rem);
+    }
+  }
+
+  .track {
+    animation-duration: 60s;
+  }
+</style>

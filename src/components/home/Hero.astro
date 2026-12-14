@@ -1,0 +1,220 @@
+---
+import { media } from '@/data/media';
+---
+
+<!--
+  Hero a pantalla completa: al cargar, las bandas negras se abren como en una
+  sala de cine hasta encuadrar el vídeo en panorámico 2.39:1.
+  · El póster es una imagen real (el primer plano del vídeo) y las bandas no se
+    abren hasta que ha cargado: nunca se destapa una pantalla negra.
+  · El vídeo empieza tras su fundido inicial y aparece encima del póster
+    cuando ya se está reproduciendo: el paso de uno a otro no se nota.
+-->
+<section id="top" data-hero class="hero relative h-svh min-h-[34rem] w-full overflow-hidden bg-ink">
+  <div data-hero-media class="absolute inset-0 will-change-transform">
+    <div class="media absolute inset-0">
+      <img
+        data-hero-poster
+        src={media.hero.poster.large}
+        srcset={`${media.hero.poster.small} 800w, ${media.hero.poster.large} 1600w`}
+        sizes="100vw"
+        alt=""
+        fetchpriority="high"
+        decoding="async"
+        class="absolute inset-0 h-full w-full object-cover"
+      />
+      <!-- La fuente se asigna desde el script en dispositivos capaces, según el ancho. -->
+      <video
+        data-hero-video
+        muted
+        loop
+        playsinline
+        preload="none"
+        data-src-mobile={media.hero.mobile}
+        data-src-desktop={media.hero.desktop}
+        data-start={media.hero.startAt}
+        class="absolute inset-0 h-full w-full object-cover opacity-0 transition-opacity duration-700"
+      ></video>
+    </div>
+    <!-- Viñeta y sombra abajo a la izquierda: legibilidad sin apagar la imagen. -->
+    <div class="absolute inset-0 bg-[radial-gradient(120%_90%_at_50%_40%,transparent_45%,rgb(9_14_16/0.6))]"></div>
+    <div class="absolute inset-0 bg-linear-to-tr from-ink/80 via-ink/15 to-transparent"></div>
+  </div>
+
+  <!-- Bandas de cine -->
+  <div class="bar absolute inset-x-0 top-0 z-10 bg-ink" aria-hidden="true"></div>
+  <div class="bar absolute inset-x-0 bottom-0 z-10 bg-ink" aria-hidden="true"></div>
+
+  <!-- Encuadre: visor muy discreto (esquinas finas y REC con timecode). -->
+  <div data-hero-frame class="frame absolute inset-x-0 z-20 px-5 py-4 md:px-10 md:py-6">
+    <div class="hud-in viewfinder relative flex h-full w-full flex-col justify-between p-5 [--vf-c:rgb(243_240_233/0.3)] [--vf-l:1rem] md:p-8">
+      <p class="hud-in hud flex items-center gap-2.5 text-cal/75">
+        <span class="rec-dot h-1.5! w-1.5!"></span>
+        <span data-timecode>00:00:00:00</span>
+      </p>
+
+      <div class="max-w-4xl">
+        <p class="hud-in mb-4 text-sm font-medium tracking-[0.08em] text-mares uppercase [text-shadow:0_1px_12px_rgb(9_14_16/0.9)] md:mb-5 md:text-base">
+          Filmmaker &amp; Fotografía · Menorca
+        </p>
+        <h1 class="title display text-[clamp(2.4rem,6vw,6.25rem)] leading-[0.9] text-cal">
+          <span class="block">Luk Zhou</span>
+          <span class="block">Studio</span>
+        </h1>
+      </div>
+    </div>
+  </div>
+
+</section>
+
+<style>
+  /* Altura de cada banda: la que deja un encuadre 2.39:1, con límites. */
+  .hero {
+    --bar: clamp(var(--header-h), calc((100svh - 100vw / 2.39) / 2), 17svh);
+  }
+
+  .bar {
+    height: var(--bar);
+    animation: bars-open 1.5s var(--ease-cut) 0.1s both;
+  }
+
+  .frame {
+    top: var(--bar);
+    bottom: var(--bar);
+  }
+
+  /* Mientras se abren las bandas, la imagen se asienta (un ligero zoom out). */
+  .media {
+    animation: settle 2.4s var(--ease-sea) 0.1s both;
+  }
+
+  .title {
+    animation: rise 1.2s var(--ease-sea) 0.9s both;
+  }
+
+  .hud-in {
+    animation: fade-in 1s ease-out 1.1s both;
+  }
+
+  /* Con JS, todo espera a que el póster haya cargado (data-ready). */
+  @media (scripting: enabled) {
+    .hero:not([data-ready]) :is(.bar, .media, .title, .hud-in) {
+      animation-play-state: paused;
+    }
+  }
+
+  @keyframes bars-open {
+    from {
+      height: 50.5%;
+    }
+  }
+
+  @keyframes settle {
+    from {
+      scale: 1.08;
+    }
+  }
+
+  @keyframes rise {
+    from {
+      opacity: 0;
+      transform: translateY(1.5rem);
+    }
+  }
+
+  @keyframes fade-in {
+    from {
+      opacity: 0;
+    }
+  }
+</style>
+
+<script>
+  const hero = document.querySelector<HTMLElement>('[data-hero]')!;
+  const poster = hero.querySelector<HTMLImageElement>('[data-hero-poster]')!;
+  const video = hero.querySelector<HTMLVideoElement>('[data-hero-video]')!;
+  const mediaLayer = hero.querySelector<HTMLElement>('[data-hero-media]')!;
+  const frame = hero.querySelector<HTMLElement>('[data-hero-frame]')!;
+  const timecode = hero.querySelector<HTMLElement>('[data-timecode]')!;
+
+  // Las bandas se abren cuando el póster está listo (como mucho, 1,5 s).
+  const ready = () => hero.setAttribute('data-ready', '');
+  if (poster.complete) ready();
+  else {
+    poster.addEventListener('load', ready, { once: true });
+    poster.addEventListener('error', ready, { once: true });
+    setTimeout(ready, 1500);
+  }
+
+  type NetworkInformation = { saveData?: boolean; effectiveType?: string };
+  const nav = navigator as Navigator & {
+    connection?: NetworkInformation;
+    deviceMemory?: number;
+  };
+  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  /** En condiciones limitadas se queda el póster: no merece la pena descargar el vídeo. */
+  function canAffordVideo() {
+    const saveData = nav.connection?.saveData === true;
+    const slowNetwork = /(^|-)(2g|3g)$/.test(nav.connection?.effectiveType ?? '');
+    const lowMemory = (nav.deviceMemory ?? Infinity) <= 2;
+    return !(reducedMotion || saveData || slowNetwork || lowMemory);
+  }
+
+  let visible = true;
+  const hasVideo = canAffordVideo();
+
+  if (hasVideo) {
+    const isMobile = matchMedia('(max-width: 767px)').matches;
+    video.src = (isMobile ? video.dataset.srcMobile : video.dataset.srcDesktop)!;
+    // Salta el fundido desde negro del principio del clip.
+    video.addEventListener('loadedmetadata', () => (video.currentTime = Number(video.dataset.start) || 0), {
+      once: true,
+    });
+    // Aparece sobre el póster solo cuando ya hay imagen en movimiento.
+    video.addEventListener('playing', () => video.classList.remove('opacity-0'), { once: true });
+  }
+
+  // Timecode de grabación a 25 fps: corre desde que se abre la página.
+  const FPS = 25;
+  const start = performance.now();
+  const two = (n: number) => String(n).padStart(2, '0');
+
+  function tick(now: number) {
+    if (!visible) return;
+    const frames = Math.floor(((now - start) / 1000) * FPS);
+    const s = Math.floor(frames / FPS);
+    timecode.textContent = `${two(Math.floor(s / 3600))}:${two(Math.floor(s / 60) % 60)}:${two(s % 60)}:${two(frames % FPS)}`;
+    requestAnimationFrame(tick);
+  }
+
+  // Solo se reproduce y se anima mientras se ve: ahorra CPU, GPU y batería.
+  new IntersectionObserver(([entry]) => {
+    visible = entry.isIntersecting;
+    if (visible) {
+      if (hasVideo) video.play().catch(() => {});
+      requestAnimationFrame(tick);
+    } else {
+      video.pause();
+    }
+  }).observe(hero);
+
+  // Al bajar, la imagen se acerca un poco y el encuadre se desvanece.
+  if (!reducedMotion) {
+    let pending = false;
+    window.addEventListener(
+      'scroll',
+      () => {
+        if (pending || !visible) return;
+        pending = true;
+        requestAnimationFrame(() => {
+          pending = false;
+          const p = Math.min(window.scrollY / hero.offsetHeight, 1);
+          mediaLayer.style.transform = `translateY(${p * 18}%) scale(${1 + p * 0.08})`;
+          frame.style.opacity = String(1 - p * 1.6);
+        });
+      },
+      { passive: true },
+    );
+  }
+</script>

@@ -1,0 +1,105 @@
+---
+import type { GetStaticPaths } from 'astro';
+import { ArrowLeft } from '@lucide/astro';
+import RevealTitle from '@/components/ui/RevealTitle.astro';
+import FaqSection from '@/components/ui/FaqSection.astro';
+import Lightbox from '@/components/works/Lightbox.astro';
+import PhotoGallery from '@/components/works/PhotoGallery.astro';
+import UpcomingCard from '@/components/works/UpcomingCard.astro';
+import VideoCard from '@/components/works/VideoCard.astro';
+import { services } from '@/data/services';
+import { site } from '@/data/site';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+
+export const getStaticPaths = (() =>
+  services.map((service, i) => ({
+    params: { servicio: service.slug },
+    props: { index: i },
+  }))) satisfies GetStaticPaths;
+
+const { index } = Astro.props;
+const service = services[index];
+
+// Destacado: el primer vídeo horizontal; el resto en rejilla.
+const wide = service.videos.filter((v) => !v.vertical);
+const vertical = service.videos.filter((v) => v.vertical);
+const [featured, ...restWide] = wide;
+const upcoming = Array.from({ length: service.upcoming ?? 0 }, (_, i) => service.videos.length + i);
+// Una sola pieza tras el destacado no llena la rejilla: va en formato vídeo + texto.
+const lone = restWide.length === 1 && upcoming.length === 0;
+// Los verticales van de 3 en 3 en escritorio: los huecos de la última fila se rellenan.
+const verticalFill = Array.from({ length: (3 - (vertical.length % 3)) % 3 }, (_, i) => service.videos.length + upcoming.length + i);
+
+---
+
+<BaseLayout title={`${service.title} — ${site.name}`} description={service.description}>
+  <main class="bg-ink text-cal">
+    <!-- Título -->
+    <section class="mx-auto max-w-[1800px] px-5 pt-[calc(var(--header-h)+2.5rem)] pb-12 md:px-10 md:pt-[calc(var(--header-h)+3.5rem)] md:pb-16">
+      <a href="/#servicios" class="hud inline-flex items-center gap-2 text-cal/75 transition-colors hover:text-cal">
+        <ArrowLeft class="h-3.5 w-3.5" /> Todos los servicios
+      </a>
+
+      <RevealTitle as="h1" text={service.title.replace(' ', '\n')} class="mt-8 text-[clamp(2.6rem,7vw,7rem)] leading-[0.9] md:mt-10" />
+
+      <div class="mt-10 grid gap-6 border-t border-cal/15 pt-8 md:grid-cols-12" data-reveal="up" style={{ '--d': '0.3s' }}>
+        <p class="hud text-mares md:col-span-4">{service.tagline}</p>
+        <p class="max-w-xl text-base leading-relaxed text-pretty text-cal/80 md:col-span-6">
+          {service.description}
+        </p>
+      </div>
+    </section>
+
+    <!-- Trabajos -->
+    <section class="mx-auto flex max-w-[1800px] flex-col gap-16 px-5 pb-20 md:gap-20 md:px-10 md:pb-28" aria-labelledby="trabajos-title">
+      <div class="-mb-6 md:-mb-10">
+        <h2 id="trabajos-title" class="display text-[clamp(1.6rem,3vw,2.75rem)]">Trabajos realizados</h2>
+        <p class="mt-3 text-base text-cal/75">Proyectos reales que he grabado y editado para mis clientes.</p>
+      </div>
+
+      {featured && <VideoCard video={featured} index={0} featured />}
+
+      {lone && <VideoCard video={restWide[0]} index={1} split />}
+
+      {
+        !lone && (restWide.length > 0 || upcoming.length > 0) && (
+          <div class="grid gap-x-6 gap-y-16 md:grid-cols-2">
+            {restWide.map((video, i) => (
+              <VideoCard video={video} index={i + 1} />
+            ))}
+            {upcoming.map((n) => (
+              <UpcomingCard n={n} />
+            ))}
+          </div>
+        )
+      }
+
+      {
+        vertical.length > 0 && (
+          <div class="grid gap-x-6 gap-y-16 sm:grid-cols-2 lg:grid-cols-3">
+            {vertical.map((video, i) => (
+              <VideoCard video={video} index={wide.length + i} />
+            ))}
+            {verticalFill.map((n) => (
+              <UpcomingCard n={n} vertical class="hidden lg:block" />
+            ))}
+          </div>
+        )
+      }
+
+      {
+        service.photos.length > 0 && (
+          <div>
+            <h2 class="display mb-8 text-[clamp(1.4rem,2.4vw,2.25rem)] md:mb-10">Fotografías</h2>
+            <PhotoGallery photos={service.photos} alt={service.title} />
+          </div>
+        )
+      }
+    </section>
+
+    <FaqSection items={service.faq} />
+
+  </main>
+
+  <Lightbox />
+</BaseLayout>

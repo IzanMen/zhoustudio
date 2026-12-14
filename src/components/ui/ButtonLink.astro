@@ -1,0 +1,33 @@
+---
+import type { HTMLAttributes } from 'astro/types';
+import { ArrowUpRight } from '@lucide/astro';
+
+type Props = HTMLAttributes<'a'> & {
+  /** solid: bloque claro · outline: borde fino · dark: bloque oscuro. */
+  variant?: 'solid' | 'outline' | 'dark';
+};
+
+const { class: className, variant = 'solid', ...rest } = Astro.props;
+
+const variants = {
+  solid: 'bg-cal text-ink before:bg-mares',
+  outline: 'border border-current/30 before:bg-cal hover:text-ink',
+  dark: 'bg-ink text-cal before:bg-mares hover:text-ink',
+};
+---
+
+<!-- CTA: el relleno barre de izquierda a derecha al pasar el ratón. -->
+<a
+  {...rest}
+  class:list={[
+    'group/btn hud relative isolate inline-flex items-center justify-between gap-6 overflow-hidden px-7 py-5 text-xs transition-colors duration-500',
+    'before:absolute before:inset-0 before:-z-10 before:origin-left before:scale-x-0 before:transition-transform before:duration-700 before:ease-sea hover:before:scale-x-100',
+    variants[variant],
+    className,
+  ]}
+>
+  <span class="flex items-center gap-3"><slot /></span>
+  <ArrowUpRight
+    class="h-4 w-4 transition-transform duration-500 ease-sea group-hover/btn:translate-x-0.5 group-hover/btn:-translate-y-0.5"
+  />
+</a>

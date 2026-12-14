@@ -1,0 +1,146 @@
+---
+import ButtonLink from '@/components/ui/ButtonLink.astro';
+import InstagramIcon from '@/components/ui/InstagramIcon.astro';
+import SectionHead from '@/components/ui/SectionHead.astro';
+import WhatsAppIcon from '@/components/ui/WhatsAppIcon.astro';
+import { contactEndpoint, instagram, whatsappUrl } from '@/data/site';
+
+// Campos de formulario reconocibles: etiqueta visible encima y caja con borde.
+const fieldClass =
+  'w-full border border-cal/25 bg-ink/25 px-4 py-3.5 text-base text-cal placeholder:text-cal/40 transition-colors hover:border-cal/45 focus:border-mares focus:bg-ink/40 focus:outline-none';
+const labelClass = 'mb-2 block text-sm font-medium text-cal/90';
+---
+
+<!-- Verde de persiana menorquina. -->
+<section id="contacto" class="relative overflow-hidden bg-verd py-20 text-cal md:py-28">
+  <div class="mx-auto grid max-w-[1800px] gap-14 px-5 md:px-10 lg:grid-cols-12 lg:gap-16">
+    <!-- Izquierda: título y vías directas. El formulario empieza a la altura del título. -->
+    <div class="flex flex-col gap-10 lg:col-span-5">
+      <SectionHead title={'Contacto\ny acción'} />
+
+      <div class="flex flex-col gap-10" data-reveal="up">
+        <p class="max-w-md text-lg leading-relaxed text-pretty text-cal/80">
+          Cuéntame tu idea y la convierto en imágenes. La forma más rápida es por WhatsApp, pero si prefieres el
+          email, rellena el formulario y te respondo.
+        </p>
+
+        <ButtonLink href={whatsappUrl} target="_blank" rel="noopener noreferrer" class="w-full max-w-md">
+          <WhatsAppIcon class="h-5 w-5 text-[#25D366]" />
+          Contáctame por WhatsApp
+        </ButtonLink>
+
+        <a
+          href={instagram.url}
+          target="_blank"
+          rel="noopener noreferrer"
+          class="hud inline-flex items-center gap-2.5 self-start text-cal/80 transition-colors hover:text-mares"
+        >
+          <InstagramIcon class="h-4 w-4" />
+          {instagram.handle}
+        </a>
+      </div>
+    </div>
+
+    <form
+      id="contact-form"
+      action={contactEndpoint || undefined}
+      method="post"
+      class="flex flex-col gap-6 border border-cal/15 bg-verd-2 p-6 shadow-[0_30px_60px_-30px_rgb(0_0_0/0.5)] md:p-10 lg:col-span-6 lg:col-start-7"
+      data-reveal="up"
+      style={{ '--d': '0.15s' }}
+    >
+      <div class="border-b border-cal/15 pb-6">
+        <h3 class="font-display text-xl font-semibold tracking-wide uppercase">Escríbeme un email</h3>
+        <p class="mt-2 text-sm text-cal/70">Todos los campos son obligatorios.</p>
+      </div>
+
+      <div class="grid gap-6 sm:grid-cols-2">
+        <div>
+          <label for="cf-name" class={labelClass}>Nombre</label>
+          <input required id="cf-name" type="text" name="name" placeholder="Tu nombre" autocomplete="name" class={fieldClass} />
+        </div>
+        <div>
+          <label for="cf-email" class={labelClass}>Email</label>
+          <input required id="cf-email" type="email" name="email" placeholder="tu@email.com" autocomplete="email" class={fieldClass} />
+        </div>
+      </div>
+      <div>
+        <label for="cf-idea" class={labelClass}>Tu proyecto</label>
+        <textarea
+          required
+          id="cf-idea"
+          name="idea"
+          rows="5"
+          placeholder="Cuéntame qué quieres grabar, cuándo y dónde."
+          class:list={['resize-y', fieldClass]}></textarea>
+      </div>
+
+      <button
+        type="submit"
+        class="hud group/btn relative isolate flex items-center justify-between overflow-hidden bg-cal px-7 py-5 text-xs text-ink transition-colors duration-500 before:absolute before:inset-0 before:-z-10 before:origin-left before:scale-x-0 before:bg-mares before:transition-transform before:duration-700 before:ease-sea hover:before:scale-x-100 disabled:cursor-not-allowed disabled:opacity-60"
+      >
+        <span data-submit-label>Enviar mensaje</span>
+        <span aria-hidden="true">→</span>
+      </button>
+
+      <p data-sent hidden role="status" class="border-l-2 border-mares py-2 pl-4 text-sm text-cal">
+        Mensaje enviado, te responderé pronto.
+      </p>
+      <p data-error hidden role="alert" class="border-l-2 border-rec py-2 pl-4 text-sm text-cal"></p>
+    </form>
+  </div>
+</section>
+
+<script>
+  const form = document.querySelector<HTMLFormElement>('#contact-form')!;
+  const sent = form.querySelector<HTMLElement>('[data-sent]')!;
+  const error = form.querySelector<HTMLElement>('[data-error]')!;
+  const submit = form.querySelector<HTMLButtonElement>('button[type="submit"]')!;
+  const label = submit.querySelector<HTMLElement>('[data-submit-label]')!;
+  const submitLabel = label.textContent!.trim();
+  const endpoint = form.getAttribute('action');
+
+  const FAILED = 'No se pudo enviar el mensaje. Inténtalo de nuevo.';
+  const OFFLINE = 'No se pudo enviar el mensaje. Revisa tu conexión e inténtalo de nuevo.';
+
+  /**
+   * Envía el formulario a Google Apps Script. Va como text/plain para que sea
+   * una petición «simple» sin preflight CORS (Apps Script no responde a
+   * OPTIONS); el script lee el JSON del cuerpo y contesta { ok, error? }.
+   */
+  async function send(): Promise<string | null> {
+    if (!endpoint) return FAILED;
+    try {
+      const res = await fetch(endpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(Object.fromEntries(new FormData(form))),
+      });
+      const body = (await res.json().catch(() => null)) as { ok?: boolean; error?: string } | null;
+      return res.ok && body?.ok ? null : (body?.error ?? FAILED);
+    } catch {
+      return OFFLINE;
+    }
+  }
+
+  form.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    sent.hidden = true;
+    error.hidden = true;
+    submit.disabled = true;
+    label.textContent = 'Enviando…';
+
+    const failure = await send();
+
+    submit.disabled = false;
+    label.textContent = submitLabel;
+
+    if (failure) {
+      error.textContent = failure;
+      error.hidden = false;
+    } else {
+      form.reset();
+      sent.hidden = false;
+    }
+  });
+</script>

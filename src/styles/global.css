@@ -1,0 +1,233 @@
+@import 'tailwindcss';
+
+/* ── Tokens ─────────────────────────────────────────────────────────────────
+   Paleta de Menorca:
+   · ink    → negro azulado del mar de noche (la sala de cine).
+   · cal    → blanco de cal de las casas encaladas.
+   · mares  → piedra de marès al atardecer (acento dorado).
+   · verd   → verde de las persianas menorquinas.
+   · rec    → rojo de grabación / tierra roja del norte de la isla. */
+
+@theme {
+  --color-ink: #090e10;
+  --color-ink-2: #10171a;
+  --color-ink-3: #182125;
+  --color-cal: #f3f0e9;
+  --color-cal-2: #e8e3d8;
+  --color-stone: #6f685c;
+  --color-mares: #c9a476;
+  --color-mares-deep: #8a6840;
+  --color-verd: #1b382c;
+  --color-verd-2: #234536;
+  --color-rec: #e2452c;
+  --color-destructive: #e2452c;
+
+  --ease-sea: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-cut: cubic-bezier(0.77, 0, 0.18, 1);
+
+  --animate-marquee: marquee 50s linear infinite;
+  @keyframes marquee {
+    to {
+      transform: translateX(-50%);
+    }
+  }
+}
+
+/* Las variables de fuente las inyecta <Font /> de Astro en tiempo de build. */
+@theme inline {
+  --font-sans: var(--font-inter);
+  --font-display: var(--font-archivo);
+  --font-mono: var(--font-jetbrains);
+}
+
+/* ── Base ───────────────────────────────────────────────────────────────── */
+
+@layer base {
+  :root {
+    color-scheme: dark;
+    --header-h: 4.5rem;
+  }
+
+  html {
+    @apply bg-ink font-sans text-cal antialiased;
+    scroll-behavior: smooth;
+    scroll-padding-top: var(--header-h);
+  }
+
+  /* Evita el scroll horizontal que provocan el marquee y los paneles. */
+  html,
+  body {
+    overflow-x: clip;
+  }
+
+  ::selection {
+    @apply bg-mares text-ink;
+  }
+
+  :focus-visible {
+    outline: 1px solid var(--color-mares);
+    outline-offset: 3px;
+  }
+}
+
+/* ── Tipografía ─────────────────────────────────────────────────────────── */
+
+/* Display ancha en mayúsculas: la voz de la marca. */
+@utility display {
+  font-family: var(--font-display);
+  font-variation-settings: 'wdth' 125;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: -0.015em;
+  line-height: 0.92;
+}
+
+/* Rótulos de cámara (HUD): monoespaciada pequeña con tracking amplio. */
+@utility hud {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ── Grano de película ─────────────────────────────────────────────────────
+   Ruido SVG fijo sobre toda la página, desplazado a saltos como un proyector. */
+
+.grain {
+  position: fixed;
+  inset: -50%;
+  z-index: 60;
+  pointer-events: none;
+  opacity: 0.07;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 1.6 -.3'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  animation: grain 0.9s steps(6) infinite;
+}
+
+@keyframes grain {
+  0% { transform: translate(0, 0); }
+  20% { transform: translate(-6%, 4%); }
+  40% { transform: translate(5%, -7%); }
+  60% { transform: translate(-3%, 8%); }
+  80% { transform: translate(7%, 2%); }
+  100% { transform: translate(-4%, -3%); }
+}
+
+/* ── Visor de cámara ───────────────────────────────────────────────────────
+   Esquinas de encuadre dibujadas con 8 degradados (sin nodos extra). */
+
+@utility viewfinder {
+  --vf-c: rgb(243 240 233 / 0.45);
+  --vf-l: 1.25rem;
+  --vf-w: 1px;
+  background:
+    linear-gradient(var(--vf-c), var(--vf-c)) top left / var(--vf-l) var(--vf-w),
+    linear-gradient(var(--vf-c), var(--vf-c)) top left / var(--vf-w) var(--vf-l),
+    linear-gradient(var(--vf-c), var(--vf-c)) top right / var(--vf-l) var(--vf-w),
+    linear-gradient(var(--vf-c), var(--vf-c)) top right / var(--vf-w) var(--vf-l),
+    linear-gradient(var(--vf-c), var(--vf-c)) bottom left / var(--vf-l) var(--vf-w),
+    linear-gradient(var(--vf-c), var(--vf-c)) bottom left / var(--vf-w) var(--vf-l),
+    linear-gradient(var(--vf-c), var(--vf-c)) bottom right / var(--vf-l) var(--vf-w),
+    linear-gradient(var(--vf-c), var(--vf-c)) bottom right / var(--vf-w) var(--vf-l);
+  background-repeat: no-repeat;
+}
+
+/* Regla de línea de tiempo de montaje: marcas cada 8px, marca mayor cada 64px. */
+@utility timeline-ticks {
+  background:
+    repeating-linear-gradient(90deg, currentColor 0 1px, transparent 1px 64px) bottom / 100% 9px no-repeat,
+    repeating-linear-gradient(90deg, currentColor 0 1px, transparent 1px 8px) bottom / 100% 4px no-repeat;
+}
+
+/* ── Punto REC ──────────────────────────────────────────────────────────── */
+
+@utility rec-dot {
+  display: inline-block;
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 9999px;
+  background: var(--color-rec);
+  box-shadow: 0 0 12px var(--color-rec);
+  animation: rec 1.6s steps(1) infinite;
+}
+
+@keyframes rec {
+  50% {
+    opacity: 0.15;
+  }
+}
+
+/* ── Animaciones de entrada ─────────────────────────────────────────────────
+   Las activa src/scripts/reveal.ts al entrar en pantalla. Solo se oculta el
+   contenido si hay JavaScript, así nunca queda invisible.
+   · up    → sube y aparece.
+   · wipe  → una cortina se recoge y lo destapa, como un corte de montaje.
+   · lines → cada `.rise` (una línea de un titular) sube desde su máscara.
+   El retardo se ajusta con --d y, en titulares, cada línea con --i. */
+
+@media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
+  [data-reveal] {
+    transition:
+      opacity 1.1s var(--ease-sea),
+      transform 1.2s var(--ease-sea);
+    transition-delay: var(--d, 0s);
+  }
+
+  [data-reveal='up']:not([data-revealed]) {
+    opacity: 0;
+    transform: translateY(2.5rem);
+  }
+
+  [data-reveal='fade']:not([data-revealed]) {
+    opacity: 0;
+  }
+
+  /* Cortina del color del fondo que se recoge hacia abajo. No se recorta el
+     propio elemento con clip-path: IntersectionObserver lo daría por invisible
+     y nunca se revelaría. */
+  [data-reveal='wipe'] {
+    position: relative;
+  }
+
+  [data-reveal='wipe']::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 5;
+    pointer-events: none;
+    background: var(--wipe-bg, var(--color-ink));
+    transform-origin: bottom;
+    transition: transform 1.4s var(--ease-cut) var(--d, 0s);
+  }
+
+  [data-reveal='wipe'][data-revealed]::after {
+    transform: scaleY(0);
+  }
+
+  [data-reveal='lines'] .rise {
+    transition: transform 1.3s var(--ease-sea);
+    transition-delay: calc(var(--d, 0s) + var(--i, 0) * 90ms);
+  }
+
+  [data-reveal='lines']:not([data-revealed]) .rise {
+    transform: translateY(105%);
+  }
+}
+
+/* ── Accesibilidad ──────────────────────────────────────────────────────── */
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  .grain {
+    display: none;
+  }
+}

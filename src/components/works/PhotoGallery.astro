@@ -1,0 +1,44 @@
+---
+import { getImage, Picture } from 'astro:assets';
+import type { ImageMetadata } from 'astro';
+
+interface Props {
+  photos: ImageMetadata[];
+  /** Texto alternativo base; se numera cada foto. */
+  alt: string;
+}
+
+const { photos, alt } = Astro.props;
+
+// Versión grande para el visor a pantalla completa.
+const full = await Promise.all(photos.map((src) => getImage({ src, width: 2200, format: 'webp', quality: 78 })));
+---
+
+<!-- Mosaico en columnas: respeta la proporción original de cada foto. -->
+<div class="columns-1 gap-2 sm:columns-2 lg:columns-3 [&>*]:mb-2">
+  {
+    photos.map((photo, i) => (
+      <button
+        type="button"
+        data-photo={full[i].src}
+        data-alt={`${alt} ${i + 1}`}
+        aria-label={`Ampliar fotografía ${i + 1}`}
+        class="group relative block w-full cursor-zoom-in overflow-hidden break-inside-avoid bg-ink-2"
+        data-reveal="wipe"
+        style={{ '--d': `${(i % 3) * 0.1}s` }}
+      >
+        <Picture
+          src={photo}
+          alt={`${alt} ${i + 1}`}
+          formats={['avif']}
+          fallbackFormat="webp"
+          widths={[480, 720, 960, 1280]}
+          sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
+          pictureAttributes={{ class: 'contents' }}
+          class="block h-auto w-full scale-[1.02] transition-transform duration-[1.4s] ease-sea group-hover:scale-100"
+        />
+        <span class="viewfinder absolute inset-3 opacity-0 transition-opacity duration-500 group-hover:opacity-100" />
+      </button>
+    ))
+  }
+</div>

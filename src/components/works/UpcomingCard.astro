@@ -1,0 +1,29 @@
+---
+import { pad2 } from '@/lib/format';
+
+interface Props {
+  /** Número de clip (0-based). */
+  n: number;
+  vertical?: boolean;
+  class?: string;
+}
+
+const { n, vertical = false, class: className } = Astro.props;
+---
+
+<!-- Hueco provisional mientras faltan trabajos en el servicio. -->
+<div class={className} data-reveal="up">
+  <div
+    class:list={[
+      'viewfinder relative flex flex-col items-center justify-center gap-3 bg-ink-2 [--vf-c:rgb(243_240_233/0.25)]',
+      vertical ? 'aspect-[9/16]' : 'aspect-video',
+    ]}
+  >
+    <span class="hud text-cal/40">Proyecto {pad2(n + 1)}</span>
+    <span class="display text-xl text-cal/25 md:text-2xl">Próximamente</span>
+  </div>
+  <h3 class="mt-6 font-display text-lg font-semibold tracking-wide text-cal/40 uppercase md:text-xl">Lorem ipsum dolor</h3>
+  <p class="mt-3 text-sm leading-relaxed font-light text-cal/30">
+    Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt.
+  </p>
+</div>
