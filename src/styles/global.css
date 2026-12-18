@@ -46,6 +46,8 @@
   :root {
     color-scheme: dark;
     --header-h: 4.5rem;
+    /* Banda negra inferior del hero (encuadre 2.39:1). Los logos de clientes viven en ella. */
+    --hero-bar: clamp(var(--header-h), calc((100svh - 100vw / 2.39) / 2), 17svh);
   }
 
   html {

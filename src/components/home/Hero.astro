@@ -41,8 +41,11 @@ import { media } from '@/data/media';
     <div class="absolute inset-0 bg-linear-to-tr from-ink/80 via-ink/15 to-transparent"></div>
   </div>
 
+  <!-- La parte baja de la imagen se disuelve en el negro: paso suave hacia los logos y Servicios. -->
+  <div class="fade pointer-events-none absolute inset-x-0 z-[5]" aria-hidden="true"></div>
+
   <!-- Bandas de cine -->
-  <div class="bar absolute inset-x-0 top-0 z-10 bg-ink" aria-hidden="true"></div>
+  <div class="bar bar-top absolute inset-x-0 top-0 z-10 bg-ink" aria-hidden="true"></div>
   <div class="bar absolute inset-x-0 bottom-0 z-10 bg-ink" aria-hidden="true"></div>
 
   <!-- Encuadre: visor muy discreto (esquinas finas y REC con timecode). -->
@@ -70,7 +73,7 @@ import { media } from '@/data/media';
 <style>
   /* Altura de cada banda: la que deja un encuadre 2.39:1, con límites. */
   .hero {
-    --bar: clamp(var(--header-h), calc((100svh - 100vw / 2.39) / 2), 17svh);
+    --bar: var(--hero-bar);
   }
 
   .bar {
@@ -78,8 +81,28 @@ import { media } from '@/data/media';
     animation: bars-open 1.5s var(--ease-cut) 0.1s both;
   }
 
+  /* La banda superior mide lo mismo que el header: el menú queda centrado en ella, sin hueco debajo. */
+  .bar-top {
+    height: var(--header-h);
+  }
+
+  /* Degradado con curva suave (varias paradas) para que no se vea la línea donde acaba. */
+  .fade {
+    bottom: calc(var(--bar) - 1px);
+    height: 45%;
+    background: linear-gradient(
+      to bottom,
+      rgb(9 14 16 / 0) 0%,
+      rgb(9 14 16 / 0.08) 20%,
+      rgb(9 14 16 / 0.25) 40%,
+      rgb(9 14 16 / 0.5) 60%,
+      rgb(9 14 16 / 0.78) 80%,
+      rgb(9 14 16 / 1) 100%
+    );
+  }
+
   .frame {
-    top: var(--bar);
+    top: var(--header-h);
     bottom: var(--bar);
   }
 
